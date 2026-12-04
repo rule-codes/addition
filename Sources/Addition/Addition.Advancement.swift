@@ -1,8 +1,8 @@
-public import Addition
+extension Addition {
+    public enum Advancement {}
+}
 
-public enum Advancement {}
-
-extension Advancement {
+extension Addition.Advancement {
 
     @inlinable
     public static func reporting<Value: FixedWidthInteger>(

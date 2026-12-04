@@ -1,8 +1,8 @@
-public import Addition
+extension Addition {
+    public enum Successor {}
+}
 
-public enum Successor {}
-
-extension Successor {
+extension Addition.Successor {
 
     @inlinable
     public static func reporting<Value: FixedWidthInteger>(
