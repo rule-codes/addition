@@ -28,3 +28,6 @@ extension Addition.Advancement {
         Addition.saturating(value, count)
     }
 }
+
+@available(*, deprecated, renamed: "Addition.Advancement")
+public typealias Advancement = Addition.Advancement

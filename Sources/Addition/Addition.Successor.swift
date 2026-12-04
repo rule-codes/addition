@@ -23,3 +23,6 @@ extension Addition.Successor {
         Addition.saturating(value, 1)
     }
 }
+
+@available(*, deprecated, renamed: "Addition.Successor")
+public typealias Successor = Addition.Successor
