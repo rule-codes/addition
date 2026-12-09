@@ -1,6 +1,6 @@
 # addition
 
-Use this package when you need to add two numbers and must choose what happens if the result doesn't fit. You can get the wrapped value with an overflow flag, a thrown error, or a value clamped to the type's bounds. It also adds sign-magnitude pairs (an unsigned magnitude with a `Polarity`), and it gives the exact rounding error of a floating-point sum. Start from `Addition`; use `Addition.Signed` for sign-magnitude operands, `Addition.Successor` to step to the next value and `Addition.Advancement` to move a value forward by a count. For the difference of two values, use the sibling package swift-subtraction instead.
+Use this package when you need to add two numbers and must choose what happens if the result doesn't fit. You can get the wrapped value with an overflow flag, a thrown error, or a value clamped to the type's bounds. It also adds sign-magnitude pairs (an unsigned magnitude with a `Polarity`), and it gives the exact rounding error of a floating-point sum. Start from `Addition`; use `Addition.Signed` for sign-magnitude operands, `Addition.Successor` to step to the next value and `Addition.Advancement` to move a value forward by a count. For the difference of two values, use the sibling package subtraction instead.
 
 ## Laws
 
