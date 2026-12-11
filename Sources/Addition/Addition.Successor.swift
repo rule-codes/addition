@@ -1,5 +1,5 @@
 extension Addition {
-    public enum Successor {}
+    @frozen public enum Successor {}
 }
 
 extension Addition.Successor {

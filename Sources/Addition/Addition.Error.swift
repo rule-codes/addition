@@ -1,7 +1,7 @@
 import Polarity
 
 extension Addition {
-    public enum Error: Swift::Error, Hashable, Sendable {
+    @frozen public enum Error: Swift::Error, Hashable, Sendable {
         case overflow
     }
 }

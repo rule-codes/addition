@@ -1,5 +1,5 @@
 extension Addition {
-    public enum Advancement {}
+    @frozen public enum Advancement {}
 }
 
 extension Addition.Advancement {
