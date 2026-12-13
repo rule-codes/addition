@@ -20,7 +20,7 @@ extension `Addition Tests` {
                     #expect(reported.value == lhs &+ rhs)
                     #expect(Addition.saturating(lhs, rhs) == (overflows ? .max : UInt8(oracle)))
 
-                    do {
+                    do throws(Addition.Error) {
                         let exact = try Addition.exact(lhs, rhs)
                         #expect(!overflows)
                         if !overflows {
@@ -49,7 +49,7 @@ extension `Addition Tests` {
                     #expect(reported.value == lhs &+ rhs)
                     #expect(Addition.saturating(lhs, rhs) == Int8(saturated))
 
-                    do {
+                    do throws(Addition.Error) {
                         let exact = try Addition.exact(lhs, rhs)
                         #expect(!overflows)
                         if !overflows {
@@ -87,7 +87,7 @@ extension `Addition Tests` {
                                     == (overflows ? UInt8.max : UInt8(magnitude))
                             )
 
-                            do {
+                            do throws(Addition.Error) {
                                 let exact = try Addition.Signed.exact(
                                     lhsMagnitude: lhs,
                                     lhsPolarity: lhsPolarity,
