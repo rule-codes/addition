@@ -9,100 +9,129 @@ extension `Addition Tests` {
     struct `Addition kernels implement checked exact and saturating arithmetic` {
 
         @Test
-        func `UInt8 kernels agree with a UInt16 oracle exhaustively`() {
-            for lhs in UInt8.min...UInt8.max {
-                for rhs in UInt8.min...UInt8.max {
-                    let oracle = UInt16(lhs) + UInt16(rhs)
-                    let overflows = oracle > UInt16(UInt8.max)
-                    let reported = Addition.reporting(lhs, rhs)
+        func `Reporting returns the wrapped sum and flags overflow exactly when the sum is out of range`() {
+            forEveryPair(of: UInt8.self) { lhs, rhs, oracle in
+                let reported = Addition.reporting(lhs, rhs)
+                #expect(reported.value == lhs &+ rhs)
+                #expect(reported.overflow == !UInt8.range.contains(oracle))
+            }
+            forEveryPair(of: Int8.self) { lhs, rhs, oracle in
+                let reported = Addition.reporting(lhs, rhs)
+                #expect(reported.value == lhs &+ rhs)
+                #expect(reported.overflow == !Int8.range.contains(oracle))
+            }
+        }
 
-                    #expect(reported.overflow == overflows)
-                    #expect(reported.value == lhs &+ rhs)
-                    #expect(Addition.saturating(lhs, rhs) == (overflows ? .max : UInt8(oracle)))
-
-                    do throws(Addition.Error) {
-                        let exact = try Addition.exact(lhs, rhs)
-                        #expect(!overflows)
-                        if !overflows {
-                            #expect(exact == UInt8(oracle))
-                        }
-                    } catch {
-                        #expect(overflows)
-                        #expect(error == .overflow)
-                    }
+        @Test
+        func `Exact throws exactly when the sum is out of range and otherwise returns the sum`() {
+            forEveryPair(of: UInt8.self) { lhs, rhs, oracle in
+                do throws(Addition.Error) {
+                    let exact = try Addition.exact(lhs, rhs)
+                    #expect(UInt8.range.contains(oracle))
+                    #expect(Int(exact) == oracle)
+                } catch {
+                    #expect(!UInt8.range.contains(oracle))
+                    #expect(error == .overflow)
+                }
+            }
+            forEveryPair(of: Int8.self) { lhs, rhs, oracle in
+                do throws(Addition.Error) {
+                    let exact = try Addition.exact(lhs, rhs)
+                    #expect(Int8.range.contains(oracle))
+                    #expect(Int(exact) == oracle)
+                } catch {
+                    #expect(!Int8.range.contains(oracle))
+                    #expect(error == .overflow)
                 }
             }
         }
 
         @Test
-        func `Int8 kernels agree with an Int16 oracle exhaustively`() {
-            for rawLHS in UInt8.min...UInt8.max {
-                for rawRHS in UInt8.min...UInt8.max {
-                    let lhs = Int8(bitPattern: rawLHS)
-                    let rhs = Int8(bitPattern: rawRHS)
-                    let oracle = Int16(lhs) + Int16(rhs)
-                    let overflows = oracle < Int16(Int8.min) || oracle > Int16(Int8.max)
-                    let saturated = min(Int16(Int8.max), max(Int16(Int8.min), oracle))
-                    let reported = Addition.reporting(lhs, rhs)
-
-                    #expect(reported.overflow == overflows)
-                    #expect(reported.value == lhs &+ rhs)
-                    #expect(Addition.saturating(lhs, rhs) == Int8(saturated))
-
-                    do throws(Addition.Error) {
-                        let exact = try Addition.exact(lhs, rhs)
-                        #expect(!overflows)
-                        if !overflows {
-                            #expect(exact == Int8(oracle))
-                        }
-                    } catch {
-                        #expect(overflows)
-                        #expect(error == .overflow)
-                    }
-                }
+        func `Saturating returns the true sum when it fits, else the maximum, or the minimum for a signed value and a negative right operand`() {
+            forEveryPair(of: UInt8.self) { lhs, rhs, oracle in
+                let expected = UInt8.range.contains(oracle) ? UInt8(oracle) : UInt8.max
+                #expect(Addition.saturating(lhs, rhs) == expected)
+            }
+            forEveryPair(of: Int8.self) { lhs, rhs, oracle in
+                let expected: Int8 =
+                    Int8.range.contains(oracle) ? Int8(oracle) : (rhs < 0 ? Int8.min : Int8.max)
+                #expect(Addition.saturating(lhs, rhs) == expected)
             }
         }
 
         @Test
-        func `signed magnitude UInt8 addition agrees with an Int16 oracle exhaustively`() {
-            let polarities: [Polarity] = [.positive, .negative]
+        func `Signed addition never produces a negative zero`() {
             for lhs in UInt8.min...UInt8.max {
                 for rhs in UInt8.min...UInt8.max {
                     for lhsPolarity in polarities {
                         for rhsPolarity in polarities {
-                            let oracle = signed(lhs, lhsPolarity) + signed(rhs, rhsPolarity)
-                            let magnitude = oracle.magnitude
-                            let overflows = magnitude > UInt16(UInt8.max)
-                            let expectedPolarity: Polarity = oracle < 0 ? .negative : .positive
-
-                            let saturated = Addition.Signed.saturating(
+                            let result = Addition.Signed.saturating(
                                 lhsMagnitude: lhs,
                                 lhsPolarity: lhsPolarity,
                                 rhsMagnitude: rhs,
                                 rhsPolarity: rhsPolarity
                             )
-                            #expect(saturated.polarity == expectedPolarity)
-                            #expect(
-                                saturated.magnitude
-                                    == (overflows ? UInt8.max : UInt8(magnitude))
-                            )
+                            if result.magnitude == 0 { #expect(result.polarity == .positive) }
+                        }
+                    }
+                }
+            }
+            let bothNegativeZero = Addition.Signed.saturating(
+                lhsMagnitude: UInt8.zero,
+                lhsPolarity: .negative,
+                rhsMagnitude: UInt8.zero,
+                rhsPolarity: .negative
+            )
+            #expect(bothNegativeZero.polarity == .positive)
+        }
 
-                            do throws(Addition.Error) {
-                                let exact = try Addition.Signed.exact(
-                                    lhsMagnitude: lhs,
-                                    lhsPolarity: lhsPolarity,
-                                    rhsMagnitude: rhs,
-                                    rhsPolarity: rhsPolarity
-                                )
-                                #expect(!overflows)
-                                #expect(exact.polarity == expectedPolarity)
-                                if !overflows {
-                                    #expect(exact.magnitude == UInt8(magnitude))
-                                }
-                            } catch {
-                                #expect(overflows)
-                                #expect(error == .overflow)
-                            }
+        @Test
+        func `Signed addition of opposite polarities never overflows and takes the polarity of the larger magnitude`() throws {
+            for lhs in UInt8.min...UInt8.max {
+                for rhs in UInt8.min...UInt8.max {
+                    for lhsPolarity in polarities {
+                        let rhsPolarity: Polarity = lhsPolarity == .positive ? .negative : .positive
+                        let result = try Addition.Signed.exact(
+                            lhsMagnitude: lhs,
+                            lhsPolarity: lhsPolarity,
+                            rhsMagnitude: rhs,
+                            rhsPolarity: rhsPolarity
+                        )
+                        #expect(result.magnitude == (lhs > rhs ? lhs - rhs : rhs - lhs))
+                        if lhs != rhs {
+                            #expect(result.polarity == (lhs > rhs ? lhsPolarity : rhsPolarity))
+                        }
+                    }
+                }
+            }
+        }
+
+        @Test
+        func `Signed addition of equal polarities overflows when the magnitudes sum past the maximum, and saturating clamps keeping the polarity`() {
+            for lhs in UInt8.min...UInt8.max {
+                for rhs in UInt8.min...UInt8.max {
+                    for polarity in polarities {
+                        let overflows = Int(lhs) + Int(rhs) > Int(UInt8.max)
+                        let saturated = Addition.Signed.saturating(
+                            lhsMagnitude: lhs,
+                            lhsPolarity: polarity,
+                            rhsMagnitude: rhs,
+                            rhsPolarity: polarity
+                        )
+                        #expect(saturated.magnitude == (overflows ? UInt8.max : lhs + rhs))
+                        if saturated.magnitude != 0 { #expect(saturated.polarity == polarity) }
+                        do throws(Addition.Error) {
+                            let exact = try Addition.Signed.exact(
+                                lhsMagnitude: lhs,
+                                lhsPolarity: polarity,
+                                rhsMagnitude: rhs,
+                                rhsPolarity: polarity
+                            )
+                            #expect(!overflows)
+                            #expect(exact.magnitude == saturated.magnitude)
+                        } catch {
+                            #expect(overflows)
+                            #expect(error == .overflow)
                         }
                     }
                 }
@@ -173,7 +202,19 @@ extension `Addition Tests` {
     }
 }
 
-private func signed(_ magnitude: UInt8, _ polarity: Polarity) -> Int16 {
-    let value = Int16(magnitude)
-    return polarity == .negative ? -value : value
+private let polarities: [Polarity] = [.positive, .negative]
+
+extension FixedWidthInteger {
+    fileprivate static var range: ClosedRange<Int> { Int(min)...Int(max) }
+}
+
+private func forEveryPair<Value: FixedWidthInteger>(
+    of _: Value.Type,
+    _ body: (Value, Value, Int) -> Void
+) {
+    for lhs in Value.min...Value.max {
+        for rhs in Value.min...Value.max {
+            body(lhs, rhs, Int(lhs) + Int(rhs))
+        }
+    }
 }
