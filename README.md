@@ -4,6 +4,13 @@ Use this package when you need to add two numbers and must choose what happens i
 
 Class: atom.
 
+Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €1,000 a year.
+
+## Install
+
+- `.package(url: "https://github.com/rule-codes/addition", branch: "main")`
+- `.product(name: "Addition", package: "addition")`
+
 ## Products
 
 - `Addition` (library)
