@@ -1,6 +1,6 @@
 public import Polarity
 
-@frozen public enum Addition {}
+public enum Addition {}
 
 extension Addition {
 
