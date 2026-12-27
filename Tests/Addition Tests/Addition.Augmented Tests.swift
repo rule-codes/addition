@@ -14,6 +14,13 @@ extension `Addition.Augmented Tests` {
             #expect(reversed.tail == result.tail)
         }
 
+        @Test func `The large and small form keeps the exact residual next to the greatest finite value`() {
+            let large = Double.greatestFiniteMagnitude
+            let result = Addition.augmented(large: large, small: -1.5 * large.ulp)
+            #expect(result.head == large.nextDown)
+            #expect(result.tail == -0.5 * large.ulp)
+        }
+
         @Test func `Cancellation is exact and nonfinite results have no residual guarantee`() {
             let cancellation = Addition.augmented(
                 Double.greatestFiniteMagnitude,
