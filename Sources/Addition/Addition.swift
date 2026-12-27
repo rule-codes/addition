@@ -115,7 +115,10 @@ extension Addition {
         let head = lhs + rhs
         let x = head - rhs
         let y = head - x
-        return (head, (lhs - x) + (rhs - y))
+        let tail = (lhs - x) + (rhs - y)
+        guard tail.isNaN else { return (head, tail) }
+        let z = head - lhs
+        return (head, (rhs - z) + (lhs - (head - z)))
     }
 
     @inlinable
